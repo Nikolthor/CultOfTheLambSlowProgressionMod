@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0
+
+- **Price tables you can start from.** Technologies, sermon levels and fragments from level-ups each have a switch: take the numbers from the multiplier or from a table (advanced settings). Presets and the multiplier fill the table with the same prices, so you edit ready numbers instead of writing them from scratch.
+- **Tables are easy to edit in the F1 window:** the whole table is visible, a line under it says whether it is in use or what is wrong with it, and Copy and Paste buttons move it to a text editor and back.
+- **One format for every table:** numbers in order, the last one goes on. The old notation for commandment stones (`1-8:6; 9-:9`) still works.
+- **Updating from 0.5:** a table you had filled in stays in use.
+- **Fixed:** some mistakes in a table made upgrades almost free, for example a single number, a zero, or `1 250` with a space. Now a table with a mistake isn't used: the multiplier works instead, and the log says why.
+- **Fixed:** a table typed in the F1 window was already in use while you were still typing. Now it takes effect when you close the window.
+- **Fixed:** after a change of the price, the devotion bar showed the old one until more devotion came in.
+- **One price for the time when every technology is unlocked** (`PriceWhenAllUnlocked`, 1395 as in the original game). It replaces the "Keep slowing when all is unlocked" switch. If the switch was on, the price is set to what you paid with it.
+- Clearer descriptions of the settings.
+
 ## 0.5.1
 
 - Works with Cult of QoL Collection: its Mass Level Up now gives fragments at this mod's step too (before, every 3rd mass level-up gave one), and its Uncap Level Benefits no longer undoes the slowed sacrifice.

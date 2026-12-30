@@ -2,32 +2,31 @@
 
 Cult of the Lamb hands out upgrades fast. By the middle of the game most trees are open, and the cult practically runs itself. Slow Progression makes the three progression branches cost more. You spend longer with fewer tools, and every time you have to decide what to unlock next.
 
-With the default **Strong** preset, each branch is three times slower, so they still open up in the same order and proportions as in the original game:
+How much more is up to you: presets go from ×1.5 to ×4, and you can change every value yourself. The default preset, **Strong**, is ×3.
 
-- **Technologies.** Each Divine Inspiration point costs three times as much devotion. The first two points keep their usual price, so the tutorial plays as normal.
-- **Weapons, curses and combat upgrades (the sermon tree).** Each level needs three times as much sermon XP. The sacrifice ritual gives the same XP as in the original game, so it doesn't turn into a shortcut.
-- **Doctrines.** You get a commandment stone fragment from every 9th follower level-up (instead of every 3rd) and from every 3rd boss or mini-boss chest (instead of every chest). The Night Fox gives 1 fragment instead of a whole stone. Chests still give their gold and other items.
+## What it slows down
+
+- **Technologies.** Divine Inspiration points cost more devotion. The first two points keep their usual price, so the tutorial plays as normal.
+- **Weapons, curses and combat upgrades (the sermon tree).** Each level needs more sermon XP.
+- **The sacrifice ritual.** It fills a percentage of the current sermon level, and the mod divides that percentage by the sermon multiplier. A follower of level 4 or higher gives 100% of a level in the original game, but only 33% at ×3.
+- **Doctrines.** Commandment stone fragments come less often from follower level-ups and from boss and mini-boss chests, and the Night Fox gives fewer of them. Chests still give their gold and other items.
 
 Everything else stays as it is: devotion income, the cost of buildings and rituals, combat, followers.
-
-## What to expect
-
-The mod was played through a full Extra Hard run with the Woolhaven DLC on the Strong preset: about 58 hours over 252 in-game days. Against the same income in the original game, the technology trees, the sermon tree and the doctrines each took about twice as long. It isn't three times, because your income keeps growing while you save up.
-
-The early game is lean: some rituals and buildings arrive much later than usual, and you have to plan for that. Things pick up after the third tier of the technology tree, but there is still not enough to buy everything at once. If technologies feel too slow, the **Strong, faster tech** preset makes only them cheaper.
 
 ## Presets
 
 Pick a preset, then adjust any value if you like. A preset only fills in the values. Once you change one by hand, the preset field shows **Custom**, and picking a preset again overwrites your values.
 
-| Preset | Technologies and sermons | Fragment every Nth level-up | Fragment every Nth boss chest | Night Fox | Sacrifice |
-|---|---|---|---|---|---|
-| Original | ×1 | 3rd | every chest | 3 | as in the original |
-| Light | ×1.5 | 4.5th | 1.5th | 2 | slowed |
-| Medium | ×2 | 6th | 2nd | 2 | slowed |
-| Strong, faster tech | technologies ×2, sermons ×3 | 9th | 3rd | 1 | slowed |
-| **Strong** (default) | ×3 | 9th | 3rd | 1 | slowed |
-| Very strong | ×4 | 12th | 4th | 1 | slowed |
+| Preset | Technology cost | Sermon level cost | Fragment from level-ups | Fragment from boss chests | Night Fox fragments | Sacrificing a level 4+ follower fills |
+|---|---|---|---|---|---|---|
+| Original | ×1 | ×1 | every 3rd | every chest | 3 | 100% of a sermon level |
+| Light | ×1.5 | ×1.5 | every 4.5th | every 1.5th | 2 | 67% |
+| Medium | ×2 | ×2 | every 6th | every 2nd | 2 | 50% |
+| Strong, faster tech | ×2 | ×3 | every 9th | every 3rd | 1 | 33% |
+| **Strong** (default) | ×3 | ×3 | every 9th | every 3rd | 1 | 33% |
+| Very strong | ×4 | ×4 | every 12th | every 4th | 1 | 25% |
+
+In every preset except **Strong, faster tech**, the three branches slow down about equally, so they open up in the same proportions as in the original game.
 
 Fractional steps work on average: "every 4.5th" means every 4th and every 5th in turn. **Original** switches all slowdowns off without uninstalling the mod.
 
@@ -40,9 +39,49 @@ Change the settings in either place:
 
 Changes take effect right away, without restarting the game.
 
-Every value can be set anywhere from the original up to ×10. Advanced settings, hidden by default in the F1 window, let you enter your own price tables and a doctrine step that changes as you collect more stones.
+Every value can be set anywhere from the original up to ×10. For finer control, there are price tables, see below.
 
-**Keep slowing when all is unlocked** (off by default, presets don't change it). Once nothing is left to unlock in the technology trees, the game itself triples the price of a point. After the final boss, spare points become God Tears at the shrine. By default the mod steps aside at that point, so God Tears come at the original game's rate. Turn this on to keep the slowdown on top. The game can also reach "nothing left to unlock" for a while mid-game, when you have bought every visible node and the next ones are still locked by the story.
+**Point price when all is unlocked** (1395 by default, presets don't change it). What a Divine Inspiration point costs once nothing is left to unlock in the technology trees. After the final boss these points become God Tears at the shrine. 1395 is what the original game asks. Only this price counts then; the multiplier and the table don't.
+
+### Price tables
+
+Technologies, sermon levels and fragments from level-ups can each take their numbers from a table instead of one multiplier. In the F1 window, tick **Advanced settings**, and each of the three gets a switch and a table.
+
+1. Set the switch to **Table**. Nothing changes yet: the table is already filled with the same prices as your preset or multiplier.
+2. Edit the numbers. They go in order: the first number is the first point, the second number is the second, and so on. The last number goes on for everything after it, so a table can be as short or as long as you like.
+3. Close the window. That is when a table you typed takes effect. Under each table there is a line that says whether it is in use, or what is wrong with it. **Copy** and **Paste** let you edit a long table in a text editor.
+
+| Switch | Table | What one number means |
+|---|---|---|
+| **Prices from** (`CostSource`) | **Price table** (`CostTable`) | The devotion for one Divine Inspiration point. Whole numbers, at least three, separated by commas: write 1250, not 1,250. The first two always stay 1 and 13. |
+| **Level costs from** (`TargetSource`) | **Level cost table** (`TargetTable`) | The XP for one sermon level, with a dot for decimals. The game shows it ten times larger: 2.5 is 25 on the bar. A level can't cost less than the one before it, so a smaller number is raised. |
+| **Level-up step from** (`FragmentStepSource`) | **Step table** (`FragmentRule`) | How many follower level-ups give a fragment while you put together one commandment stone. A stone takes three fragments, and fragments from chests count too. The original game has one step for all stones: every 3rd level-up. |
+
+For example, the price table `1, 13, 60, 90, 120`:
+
+| Point | Devotion |
+|---|---|
+| 1st | 1 |
+| 2nd | 13 |
+| 3rd | 60 |
+| 4th | 90 |
+| 5th and every one after | 120 |
+
+Each price is for that point alone, not a running total.
+
+Good to know:
+
+- **Your table is overwritten** when you choose a preset or change the multiplier. Flipping the switch back and forth keeps it.
+- **If something in a table can't be read** (a letter, a zero, a space inside a number like `1 250`), the mod ignores the whole table, uses the multiplier and writes the reason to `BepInEx/LogOutput.log`. Nothing breaks, and your save isn't touched.
+- **Once every technology is open,** the price table rests, and **Point price when all is unlocked** applies.
+
+## Playtest
+
+The author played one full game with the mod on the **Strong** preset: Extra Hard with the Woolhaven DLC, about 58 hours over 252 in-game days. Sermons and doctrines were slowed a little less for the first 25 days, and technologies were on ×2 for a short while. The other presets haven't been played through.
+
+**Three times the cost was not three times the wait.** Each branch took about twice as many days as the same income would have needed at the original prices, because income keeps growing while you save up. This is calculated from the income logged during that game, not from a second playthrough without the mod.
+
+**The early game is lean.** Some rituals and buildings arrive much later than usual, and you have to plan for that. Things pick up after the third tier of the technology tree, but there is still not enough to buy everything at once. If technologies feel too slow, **Strong, faster tech** makes only them cheaper.
 
 ## Installation
 

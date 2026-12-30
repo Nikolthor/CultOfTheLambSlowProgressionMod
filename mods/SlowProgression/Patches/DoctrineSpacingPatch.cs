@@ -183,41 +183,31 @@ namespace CotlMods.SlowProgression
     {
         private const float Vanilla = 3f;
         private static volatile float _step = Vanilla;
-        private static SpacingRule _rule;
+        private static StepTable _table;
 
         internal static void Configure(ModSettings s)
         {
             _step = Math.Max(1f, s.DocLevelUpStep.Value);
-            string text = s.DocRule.Value;
-            if (string.IsNullOrWhiteSpace(text))
-            {
-                _rule = null;
-            }
-            else if (SpacingRule.TryParse(text, out SpacingRule rule, out string error))
-            {
-                _rule = rule;
-            }
-            else
-            {
-                _rule = null;
-                Plugin.Log.LogError($"FragmentRule = \"{text}\" cannot be read ({error}); using FragmentEveryNthLevelUp = {_step}");
-            }
+            string text = PriceTables.Steps.Active;
+            StepTable table = null;
+            if (text != null) StepTable.TryParse(text, out table);  // checked by BranchTable
+            _table = table;
         }
 
         internal static string Describe()
         {
-            SpacingRule rule = _rule;
+            StepTable table = _table;
             string now = Every.Describe(CurrentStep(), "level-up");
-            return rule == null ? now : $"rule \"{rule.Text}\", now {now}";
+            return table == null ? now : $"table \"{OwnTable.Short(table.Text)}\", now {now}";
         }
 
-        /// <summary>The step now: by the rule for the number of the stone being assembled (fragments collected / 3 + 1).</summary>
+        /// <summary>The step now: by the table for the number of the stone being assembled (fragments collected / 3 + 1).</summary>
         internal static float CurrentStep()
         {
-            SpacingRule rule = _rule;
-            if (rule == null) return _step;
+            StepTable table = _table;
+            if (table == null) return _step;
             int fragments = DataManager.Instance != null ? DataManager.Instance.DoctrineStoneTotalCount : 0;
-            return rule.StepFor(Math.Max(0, fragments) / 3 + 1);
+            return table.StepFor(Math.Max(0, fragments) / 3 + 1);
         }
 
         /// <summary>Replaces "counter % 3" of the game: 0 = this level-up gives a fragment, 1 = it does not.</summary>

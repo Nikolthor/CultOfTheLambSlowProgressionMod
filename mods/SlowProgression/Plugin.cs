@@ -10,7 +10,7 @@ namespace CotlMods.SlowProgression
     /// <summary>
     /// Slow Progression. Checked against game build 27132732 (1.5.26).
     ///  - Technologies: replaces the contents of DataManager.TargetXP (the first 2 entries stay vanilla: the tutorial needs them).
-    ///    When nothing is left to unlock (TechTrees), the original table is put back unless SlowWhenAllUnlocked is on.
+    ///    When nothing is left to unlock (TechTrees), the original table is put back and PriceWhenAllUnlocked applies.
     ///  - Sermons: replaces the contents of DataManager.PlayerUpgradeTargetXP.
     ///  - Doctrines: transpiler on the "% 3" of the level-up coroutines (DoctrineSpacingPatch), a gate on the fragment
     ///    of boss chests (BossChestPatch; its counter is in a state file next to the config, not in the save) and the
@@ -33,7 +33,7 @@ namespace CotlMods.SlowProgression
     public sealed class Plugin : BaseUnityPlugin
     {
         private const float SummaryDelaySec = 1.5f;
-        // A change is applied once the values settle: typing a table in the F1 window sends every keystroke.
+        // A change is applied once the values settle: a slider sends many, and saving the config makes the watcher reload it.
         private const float ApplyDelaySec = 0.75f;
 
         internal static ManualLogSource Log;
@@ -43,6 +43,7 @@ namespace CotlMods.SlowProgression
         private FileSystemWatcher _watcher;
         private volatile bool _fileChanged;
         private bool _dirty = true;
+        private bool _tableWaits;
         private float _applyAt;
         private float _summaryAt = -1f;
 
@@ -51,10 +52,7 @@ namespace CotlMods.SlowProgression
             Log = Logger;
             Settings = new ModSettings(Config);
             ConfigMigration.Run(Settings);
-            _presets = new PresetController(Settings);
-            _presets.Initialize();
-            Config.SettingChanged += (_, __) => MarkDirty();
-            Config.ConfigReloaded += (_, __) => MarkDirty();
+            PriceTables.Initialize(Settings);
             _applyAt = 0f; // the first application is right away
 
             DoctrineSpacing.Configure(Settings);
@@ -68,9 +66,27 @@ namespace CotlMods.SlowProgression
             SafePatch("boss chests", () => BossChestPatch.Apply(harmony));
             SafePatch("night fox", () => NightFoxPatch.Apply(harmony));
             SafePatch("sacrifice", () => SacrificePatch.Apply(harmony));
+            SafePatch("price when all is unlocked", () => UnlockedPricePatch.Apply(harmony));
             WatchConfigFile();
 
             Log.LogInfo($"{MyPluginInfo.PLUGIN_NAME} {MyPluginInfo.PLUGIN_VERSION} loaded; config: {Config.ConfigFilePath}");
+        }
+
+        /// <summary>In the first Update: the tables are filled from the game's original ones.</summary>
+        private void StartSettings()
+        {
+            _presets = new PresetController(Settings);
+            try
+            {
+                Tables.Capture();
+                PriceTables.Start();
+            }
+            catch (Exception e)
+            {
+                Log.LogError($"reading the original tables failed: {e}");
+            }
+            _presets.Initialize();
+            Config.SettingChanged += (_, __) => MarkDirty();
         }
 
         private void MarkDirty()
@@ -94,10 +110,14 @@ namespace CotlMods.SlowProgression
         // The tables are applied in Update, not in Awake: by then Unity and the game's static classes are ready.
         private void Update()
         {
-            if (_fileChanged)
+            if (_presets == null) StartSettings();
+
+            // Not while the F1 window is open: it saves the file on every keystroke, and reading it back would cut the space
+            // just typed at the end of a table.
+            if (_fileChanged && !SettingsWindow.IsOpen())
             {
                 _fileChanged = false;
-                // The watcher also fires for our own and the F1 window's saves; then nothing changes and nothing is logged.
+                // The watcher also fires for our own saves; then nothing changes and nothing is logged.
                 _presets.BeginReload();
                 try
                 {
@@ -111,27 +131,36 @@ namespace CotlMods.SlowProgression
                 if (changed > 0) Log.LogInfo($"config file edited: {changed} setting(s) changed");
             }
 
-            // Polled even when SlowWhenAllUnlocked is on, so switching it off applies the right table at once.
-            if (TechTrees.Poll() && !Settings.SlowWhenAllUnlocked.Value)
+            if (TechTrees.Poll())
             {
                 Log.LogMessage(TechTrees.AllUnlocked
-                    ? "technology trees: nothing left to unlock -> the original Divine Inspiration price (the game's own x3 still applies)"
+                    ? $"technology trees: nothing left to unlock -> a point costs {Settings.UnlockedPriceText.Value} (PriceWhenAllUnlocked)"
                     : "technology trees: something can be unlocked again -> the mod's Divine Inspiration price");
+                _dirty = true;
+                _applyAt = 0f;
+            }
+
+            // A table typed in the F1 window waits until the window is closed; everything else applies meanwhile.
+            if (_tableWaits && !SettingsWindow.IsOpen())
+            {
                 _dirty = true;
                 _applyAt = 0f;
             }
 
             if (_dirty && Time.realtimeSinceStartup >= _applyAt)
             {
-                _dirty = false;
                 try
                 {
+                    _tableWaits = PriceTables.Settle(SettingsWindow.IsOpen());
+                    _presets.Refresh(_tableWaits);
                     Tables.Apply(Settings);
+                    Tables.RedrawDevotionBar();
                 }
                 catch (Exception e)
                 {
                     Log.LogError($"applying tables failed, vanilla values kept where possible: {e}");
                 }
+                _dirty = false;  // last: filling a table changes a setting too
                 _summaryAt = Time.realtimeSinceStartup + SummaryDelaySec;
             }
 

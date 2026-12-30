@@ -8,9 +8,10 @@ namespace CotlMods.SlowProgression
 {
     /// <summary>
     /// Presets only write values. Rules:
-    ///  - choosing a preset (F1 window, or the config file while the game runs) writes its values, the advanced tables
-    ///    are cleared;
-    ///  - changing any value by hand sets the preset field to the preset the values now match, or to Custom;
+    ///  - choosing a preset (F1 window, or the config file while the game runs) writes its values and fills the tables of
+    ///    PriceTables with the same prices; where the prices come from (multiplier or table) is not touched;
+    ///  - changing any value by hand sets the preset field to the preset the values now match, or to Custom. A table counts
+    ///    only where it is the source;
     ///  - choosing Custom changes nothing;
     ///  - at start the preset is not re-applied, so hand edits stay. Exception: the preset field was changed in the file
     ///    while the game was closed (e.g. in r2modman's config editor): it differs from the last applied one kept in
@@ -45,6 +46,7 @@ namespace CotlMods.SlowProgression
         private bool _reloading;
         private bool _presetChangedInReload;
         private int _valuesChangedInReload;
+        private bool _valuesChanged;
 
         internal PresetController(ModSettings s)
         {
@@ -92,14 +94,15 @@ namespace CotlMods.SlowProgression
         {
             _reloading = false;
             int changed = _valuesChangedInReload + (_presetChangedInReload ? 1 : 0);
-            if (_presetChangedInReload) Handle(true);
-            else if (_valuesChangedInReload > 0) Handle(false);
+            if (_presetChangedInReload) OnPresetChosen();
+            else if (_valuesChangedInReload > 0) _valuesChanged = true;
             return changed;
         }
 
         private void OnSettingChanged(object sender, SettingChangedEventArgs e)
         {
             if (_applying) return;
+            PriceTables.OnChanged(e.ChangedSetting, _reloading);
             bool isPreset = e.ChangedSetting == _s.Preset;
             if (_reloading)
             {
@@ -107,25 +110,40 @@ namespace CotlMods.SlowProgression
                 else _valuesChangedInReload++;
                 return;
             }
-            Handle(isPreset);
+            if (isPreset) OnPresetChosen();
+            else _valuesChanged = true;
         }
 
-        private void Handle(bool presetChanged)
+        private void OnPresetChosen()
         {
+            _valuesChanged = false;
             try
             {
-                if (presetChanged)
-                {
-                    if (_s.Preset.Value != Preset.Custom) Apply(_s.Preset.Value, "chosen");
-                    else StateFile.Set(LastKey, Preset.Custom.ToString());
-                    return;
-                }
+                if (_s.Preset.Value != Preset.Custom) Apply(_s.Preset.Value, "chosen");
+                else StateFile.Set(LastKey, Preset.Custom.ToString());
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogWarning($"preset handling failed, the values are used as they are: {e.Message}");
+            }
+        }
+
+        /// <summary>
+        /// After the values have settled (Plugin.Update): does the preset field still name them? askAgain: a table is still
+        /// being typed in the F1 window, so look once more when it counts.
+        /// </summary>
+        internal void Refresh(bool askAgain)
+        {
+            if (!_valuesChanged) return;
+            _valuesChanged = askAgain;
+            try
+            {
                 Preset match = Match();
                 if (match != _s.Preset.Value) Relabel(match, "a value was changed by hand");
             }
             catch (Exception e)
             {
-                Plugin.Log.LogWarning($"preset handling failed, the values are used as they are: {e.Message}");
+                Plugin.Log.LogWarning($"preset check failed, the values are used as they are: {e.Message}");
             }
         }
 
@@ -138,14 +156,12 @@ namespace CotlMods.SlowProgression
             {
                 _s.File.SaveOnConfigSet = false;
                 _s.TechMultiplier.Value = v.Di;
-                _s.TechTable.Value = "";
                 _s.DocLevelUpStep.Value = v.LevelUp;
-                _s.DocRule.Value = "";
                 _s.BossChestEveryNth.Value = v.Chest;
                 _s.NightFoxFragments.Value = v.Fox;
                 _s.SerMultiplier.Value = v.Sermon;
-                _s.SerTable.Value = "";
                 _s.SlowSacrifice.Value = v.Sacrifice;
+                PriceTables.FillAll();
                 if (_s.Preset.Value != p) _s.Preset.Value = p;
             }
             finally
@@ -183,10 +199,10 @@ namespace CotlMods.SlowProgression
         }
 
         private bool Matches(Values v) =>
-            Near(_s.TechMultiplier.Value, v.Di) && string.IsNullOrWhiteSpace(_s.TechTable.Value) &&
-            Near(_s.DocLevelUpStep.Value, v.LevelUp) && string.IsNullOrWhiteSpace(_s.DocRule.Value) &&
+            Near(_s.TechMultiplier.Value, v.Di) && PriceTables.Technologies.Gives(v.Di) &&
+            Near(_s.DocLevelUpStep.Value, v.LevelUp) && PriceTables.Steps.Gives(v.LevelUp) &&
             Near(_s.BossChestEveryNth.Value, v.Chest) && _s.NightFoxFragments.Value == v.Fox &&
-            Near(_s.SerMultiplier.Value, v.Sermon) && string.IsNullOrWhiteSpace(_s.SerTable.Value) &&
+            Near(_s.SerMultiplier.Value, v.Sermon) && PriceTables.Sermons.Gives(v.Sermon) &&
             _s.SlowSacrifice.Value == v.Sacrifice;
 
         private static bool Near(float a, float b) => Math.Abs(a - b) < 0.001f;
@@ -198,6 +214,21 @@ namespace CotlMods.SlowProgression
     /// </summary>
     internal static class ConfigMigration
     {
+        /// <summary>Is the setting in the file? Ask before it is bound: until then BepInEx keeps it among the unknown ones.</summary>
+        internal static bool InFile(ConfigFile file, string section, string key) =>
+            !(AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(file) is Dictionary<ConfigDefinition, string> unknown) ||
+            unknown.ContainsKey(new ConfigDefinition(section, key));
+
+        /// <summary>The value of a setting this version no longer has, or null; it is not written to the file again.</summary>
+        internal static string Take(ConfigFile file, string section, string key)
+        {
+            var definition = new ConfigDefinition(section, key);
+            if (!(AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(file) is Dictionary<ConfigDefinition, string> unknown) ||
+                !unknown.TryGetValue(definition, out string value)) return null;
+            unknown.Remove(definition);
+            return value?.Trim();
+        }
+
         internal static void Run(ModSettings s)
         {
             try

@@ -8,8 +8,9 @@ namespace CotlMods.SlowProgression
 {
     /// <summary>
     /// The mod's own small state, next to the config, not in the save: nikolthor.cotl.slowprogression.state.txt.
-    /// Lines "key = value": boss chest counters per save slot ("chest.slot_N") and the last applied preset
-    /// ("preset.last"). Deleting the file only restarts the counters. Never throws.
+    /// Lines "key = value": boss chest counters per save slot ("chest.slot_N"), the last applied preset ("preset.last") and
+    /// what each table was last filled for ("table.*", see BranchTable.Start). Deleting the file only restarts the counters.
+    /// Never throws.
     /// </summary>
     internal static class StateFile
     {
@@ -68,7 +69,8 @@ namespace CotlMods.SlowProgression
                 var lines = new List<string>
                 {
                     "# SlowProgression state, not part of the save. chest.slot_N: boss chests that would give a doctrine",
-                    "# fragment in save slot N (0-based). preset.last: the last preset applied. Deleting this file restarts them.",
+                    "# fragment in save slot N (0-based). preset.last: the last preset applied. table.*: the multiplier and a checksum",
+                    "# of each price table. Deleting this file restarts them.",
                 };
                 lines.AddRange(_values.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key} = {p.Value}"));
                 string tmp = StatePath + ".tmp";

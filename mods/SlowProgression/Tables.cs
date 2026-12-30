@@ -15,22 +15,20 @@ namespace CotlMods.SlowProgression
     {
         private static List<int> _vanillaDi;
         private static List<float> _vanillaSermon;
+        private static string _raisedIn;
 
-        /// <summary>The DI table in effect is the original one because nothing is left to unlock (TechTrees).</summary>
-        internal static bool DiOriginal { get; private set; }
+        internal static void Capture()
+        {
+            _vanillaDi = new List<int>(DataManager.TargetXP);
+            _vanillaSermon = new List<float>(DataManager.PlayerUpgradeTargetXP);
+            Plugin.Log.LogInfo($"vanilla tables captured: DI {_vanillaDi.Count} values, sermons {_vanillaSermon.Count} values");
+        }
 
         internal static void Apply(ModSettings s)
         {
-            if (_vanillaDi == null)
-            {
-                _vanillaDi = new List<int>(DataManager.TargetXP);
-                _vanillaSermon = new List<float>(DataManager.PlayerUpgradeTargetXP);
-                Plugin.Log.LogInfo($"vanilla tables captured: DI {_vanillaDi.Count} values, sermons {_vanillaSermon.Count} values");
-            }
-
-            // Nothing left to unlock: the game already triples the price itself; by default the mod steps aside then.
-            DiOriginal = TechTrees.AllUnlocked && !s.SlowWhenAllUnlocked.Value;
-            List<int> di = DiOriginal ? new List<int>(_vanillaDi) : BuildDi(s);
+            // Nothing left to unlock: the mod's prices step aside, wherever they come from. The original x the game's own 3
+            // applies then, or the price of UnlockedPrice.
+            List<int> di = TechTrees.AllUnlocked ? new List<int>(_vanillaDi) : BuildDi(s);
             DataManager.TargetXP.Clear();
             DataManager.TargetXP.AddRange(di);
 
@@ -44,15 +42,25 @@ namespace CotlMods.SlowProgression
             SacrificeScaling.Configure(s);
         }
 
+        /// <summary>
+        /// The devotion bar shows the price it read when devotion last came in. After a change of the price: read it again.
+        /// The same method the game calls then (HUD_XP.cs, build 27132732); it only redraws. No bar on the screen: nothing.
+        /// </summary>
+        internal static void RedrawDevotionBar()
+        {
+            HUD_XP bar = UnityEngine.Object.FindObjectOfType<HUD_XP>();
+            if (bar != null) bar.OnGetXP();
+        }
+
         /// <summary>One log line with what is in effect. Called once the values settle (a slider sends many changes).</summary>
         internal static void LogSummary(ModSettings s)
         {
             if (_vanillaDi == null) return;
             int next = GameManager.GetInstance() != null ? TechTrees.NextPointCost() : -1;
             Plugin.Log.LogMessage(
-                $"applied (preset {s.Preset.Value}). DI ({DataManager.TargetXP.Count}{(DiOriginal ? ", original: nothing left to unlock" : "")}" +
+                $"applied (preset {s.Preset.Value}). DI ({DataManager.TargetXP.Count}{(TechTrees.AllUnlocked ? ", original: nothing left to unlock" : PriceTables.Technologies.Active != null ? " from the table" : "")}" +
                 $"{(next >= 0 ? $"; next point {next} devotion" : "")}): {Preview(DataManager.TargetXP.Select(v => v.ToString(CultureInfo.InvariantCulture)))} | " +
-                $"sermons ({DataManager.PlayerUpgradeTargetXP.Count}): {Preview(DataManager.PlayerUpgradeTargetXP.Select(v => v.ToString("0.0", CultureInfo.InvariantCulture)))} | " +
+                $"sermons ({DataManager.PlayerUpgradeTargetXP.Count}{(PriceTables.Sermons.Active != null ? " from the table" : "")}): {Preview(DataManager.PlayerUpgradeTargetXP.Select(v => v.ToString("0.0", CultureInfo.InvariantCulture)))} | " +
                 $"doctrine fragment: {DoctrineSpacing.Describe()}; boss chest fragment: {BossChestSpacing.Describe()}; " +
                 $"night fox: {NightFoxReward.Describe()} | sacrifice: {SacrificeScaling.Describe()}");
         }
@@ -75,79 +83,68 @@ namespace CotlMods.SlowProgression
             return original > 0f ? now / original : 1f;
         }
 
+        /// <summary>The prices of a multiplier, as the text of CostTable.</summary>
+        internal static string TechText(float multiplier) => OwnTable.Text(ScaledDi(multiplier).Select(v => (float)v));
+
+        /// <summary>The level costs of a multiplier, as the text of TargetTable.</summary>
+        internal static string SermonText(float multiplier) => OwnTable.Text(ScaledSermon(multiplier));
+
         private static List<int> BuildDi(ModSettings s)
         {
-            List<int> result;
-            string custom = s.TechTable.Value;
-            if (!string.IsNullOrWhiteSpace(custom))
-            {
-                try
-                {
-                    result = ModSettings.ParseInts(custom).Select(v => Math.Max(1, v)).ToList();
-                }
-                catch (Exception e)
-                {
-                    Plugin.Log.LogError($"CostTable cannot be read ({e.Message}); using the original x CostMultiplier");
-                    result = Scaled(s);
-                }
-            }
-            else
-            {
-                result = Scaled(s);
-            }
-
-            // The tutorial needs the first two points (TargetXP[0..1]); they always stay vanilla.
-            while (result.Count < 2) result.Add(_vanillaDi[result.Count]);
-            result[0] = _vanillaDi[0];
-            result[1] = _vanillaDi[1];
-            return result;
+            string table = PriceTables.Technologies.Active;
+            if (table == null) return ScaledDi(s.TechMultiplier.Value);
+            return KeepTutorial(OwnTable.Values(table).Select(v => (int)v).ToList());
         }
 
-        private static List<int> Scaled(ModSettings s)
+        internal static int LastTechPrice(ModSettings s) => BuildDi(s).Last();
+
+        private static List<int> ScaledDi(float multiplier)
         {
-            float k = Mathf.Max(0.01f, s.TechMultiplier.Value);
-            return _vanillaDi.Select(v => Math.Max(1, Mathf.FloorToInt(v * k))).ToList();
+            float k = Mathf.Max(0.01f, multiplier);
+            return KeepTutorial(_vanillaDi.Select(v => Math.Max(1, Mathf.FloorToInt(v * k))).ToList());
+        }
+
+        /// <summary>The tutorial needs the first two points (TargetXP[0..1]); they always stay vanilla.</summary>
+        private static List<int> KeepTutorial(List<int> prices)
+        {
+            prices[0] = _vanillaDi[0];
+            prices[1] = _vanillaDi[1];
+            return prices;
         }
 
         private static List<float> BuildSermon(ModSettings s)
         {
-            List<float> result;
-            string custom = s.SerTable.Value;
-            if (!string.IsNullOrWhiteSpace(custom))
-            {
-                try
-                {
-                    result = ModSettings.ParseFloats(custom);
-                }
-                catch (Exception e)
-                {
-                    Plugin.Log.LogError($"TargetTable cannot be read ({e.Message}); using the original x TargetMultiplier");
-                    result = _vanillaSermon.Select(v => v * s.SerMultiplier.Value).ToList();
-                }
-            }
-            else
-            {
-                result = _vanillaSermon.Select(v => v * Mathf.Max(0.01f, s.SerMultiplier.Value)).ToList();
-            }
+            string table = PriceTables.Sermons.Active;
+            List<float> result = table == null ? ScaledSermon(s.SerMultiplier.Value) : OwnTable.Values(table).Select(Tenths).ToList();
 
-            // The game compares Mathf.RoundToInt(x * 10): keep multiples of 0.1, at least 0.1, non-decreasing.
-            float prev = 0f;
-            for (int i = 0; i < result.Count; i++)
+            // A level never costs less than the one before it.
+            var raised = new List<string>();
+            for (int i = 1; i < result.Count; i++)
             {
-                float v = Mathf.Max(0.1f, Mathf.Round(result[i] * 10f) / 10f);
-                if (v < prev)
-                {
-                    Plugin.Log.LogWarning($"sermon threshold {i + 1} ({v}) is below the previous one ({prev}); raised to {prev}");
-                    v = prev;
-                }
-                result[i] = v;
-                prev = v;
+                if (result[i] >= result[i - 1]) continue;
+                raised.Add($"{i + 1} ({OwnTable.Text(result[i])} -> {OwnTable.Text(result[i - 1])})");
+                result[i] = result[i - 1];
+            }
+            if (raised.Count == 0) _raisedIn = null;
+            else if (_raisedIn != table)
+            {
+                _raisedIn = table;
+                Plugin.Log.LogWarning($"TargetTable: a level cannot cost less than the one before it, raised: {OwnTable.Short(string.Join(", ", raised))}");
             }
 
             // At least 10 values: for Pleasure/Winter the game indexes this table up to DoctrineTargetXP.Count-1 = 9.
-            while (result.Count < 10) result.Add(result.Count > 0 ? result[result.Count - 1] : _vanillaSermon[result.Count]);
+            while (result.Count < 10) result.Add(result[result.Count - 1]);
             return result;
         }
+
+        private static List<float> ScaledSermon(float multiplier)
+        {
+            float k = Mathf.Max(0.01f, multiplier);
+            return _vanillaSermon.Select(v => Tenths(v * k)).ToList();
+        }
+
+        /// <summary>The game compares Mathf.RoundToInt(x * 10): multiples of 0.1, at least 0.1.</summary>
+        private static float Tenths(float v) => Mathf.Max(0.1f, Mathf.Round(v * 10f) / 10f);
 
         private static string Preview(IEnumerable<string> values)
         {

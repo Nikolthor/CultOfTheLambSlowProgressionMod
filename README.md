@@ -1,6 +1,6 @@
 # Slow Progression for Cult of the Lamb
 
-A BepInEx mod that makes the cult's progression slower: technologies, doctrines, and weapon and combat upgrades all cost more, so you spend longer with fewer tools and every unlock is a choice. By default every branch is three times slower, so they still open up in the same order and proportions as in the original game. Presets go from ×1.5 to ×4, and every value can be changed in game (F1).
+A BepInEx mod that makes the cult's progression slower: technologies, doctrines, and weapon and combat upgrades all cost more, so you spend longer with fewer tools and every unlock is a choice. Presets go from ×1.5 to ×4 (×3 by default), and every value can be changed in game (F1).
 
 ## Installation
 
@@ -28,9 +28,10 @@ Checked against game version 1.5.26 (build 27132732). Packages come from nuget.o
 
 The mod writes nothing to the save and does not touch the game's achievement code.
 
-- Technologies and sermons: it replaces the contents of the game's cost tables (`DataManager.TargetXP`, `DataManager.PlayerUpgradeTargetXP`) from the settings, live.
+- Technologies and sermons: it replaces the contents of the game's cost tables (`DataManager.TargetXP`, `DataManager.PlayerUpgradeTargetXP`) from the settings, live: the original numbers times the multiplier, or the player's own table.
+- Once every technology is unlocked: a postfix on `DataManager.GetTargetXP` gives the price from the settings (the game's own price by default).
 - Doctrines: Harmony transpilers change the "every 3rd level-up" and "every boss chest" fragment checks and the Night Fox reward.
-- Sacrifice: a postfix keeps its sermon XP at the original amount.
+- Sacrifice: a postfix divides the percentage of a sermon level it gives by how many times more the level costs.
 
 Each patch is installed on its own; if a game update breaks one, the others keep working and the log says which one stayed vanilla.
 

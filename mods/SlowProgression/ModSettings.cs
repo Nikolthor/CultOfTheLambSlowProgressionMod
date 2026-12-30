@@ -22,6 +22,20 @@ namespace CotlMods.SlowProgression
         [Description("Custom")] Custom,
     }
 
+    /// <summary>Technologies and sermons: the original prices x the multiplier, or the table.</summary>
+    public enum PriceSource
+    {
+        [Description("Multiplier")] Multiplier,
+        [Description("Table")] Table,
+    }
+
+    /// <summary>Doctrine fragments from level-ups: one step for every stone, or the table.</summary>
+    public enum StepSource
+    {
+        [Description("Every Nth level-up")] EveryNth,
+        [Description("Table")] Table,
+    }
+
     /// <summary>
     /// Mod settings. Defaults = the Strong preset: the same x3 for every source of all three branches, so the branches keep the original proportions, only slower. Every value is a "how many times
     /// slower than the original" kind of number; 1 (or the original step) means vanilla. Ranges: from the original to
@@ -38,160 +52,115 @@ namespace CotlMods.SlowProgression
         public readonly ConfigFile File;
         public readonly ConfigEntry<Preset> Preset;
         public readonly ConfigEntry<float> TechMultiplier;
+        public readonly ConfigEntry<PriceSource> TechSource;
         public readonly ConfigEntry<string> TechTable;
-        public readonly ConfigEntry<bool> SlowWhenAllUnlocked;
+        public readonly ConfigEntry<string> UnlockedPriceText;
         public readonly ConfigEntry<float> DocLevelUpStep;
+        public readonly ConfigEntry<StepSource> DocSource;
         public readonly ConfigEntry<string> DocRule;
         public readonly ConfigEntry<float> BossChestEveryNth;
         public readonly ConfigEntry<int> NightFoxFragments;
         public readonly ConfigEntry<float> SerMultiplier;
+        public readonly ConfigEntry<PriceSource> SerSource;
         public readonly ConfigEntry<string> SerTable;
         public readonly ConfigEntry<bool> SlowSacrifice;
 
-        /// <summary>The settings a preset writes, in display order.</summary>
-        public IEnumerable<ConfigEntryBase> PresetManaged => new ConfigEntryBase[]
-        {
-            TechMultiplier, TechTable, DocLevelUpStep, DocRule, BossChestEveryNth, NightFoxFragments, SerMultiplier, SerTable, SlowSacrifice,
-        };
+        /// <summary>The config file comes from before 0.6, when a filled table was in use by itself.</summary>
+        public readonly bool SourcesAreNew;
+
+        /// <summary>0.5 had a switch, SlowWhenAllUnlocked, instead of PriceWhenAllUnlocked, and it was on.</summary>
+        public readonly bool KeptPricesWhenUnlocked;
 
         public ModSettings(ConfigFile c)
         {
             File = c;
+            SourcesAreNew = !ConfigMigration.InFile(c, Tech, "CostSource");
+            KeptPricesWhenUnlocked = string.Equals(ConfigMigration.Take(c, Tech, "SlowWhenAllUnlocked"), "true", StringComparison.OrdinalIgnoreCase) &&
+                                     !ConfigMigration.InFile(c, Tech, "PriceWhenAllUnlocked");
 
             Preset = c.Bind(Pre, "Preset", global::CotlMods.SlowProgression.Preset.Strong, Desc(
                 "Sets all the values below at once. After that any value can still be changed by hand; this field then shows " +
-                "Custom. Choosing a preset again overwrites the values (including the advanced tables). " +
+                "Custom. Choosing a preset again overwrites the values and fills the advanced tables with the same prices. " +
                 "Original = no slowdown. Light / Medium / Strong / Very strong = x1.5 / x2 / x3 / x4 for every source. " +
                 "Strong, faster tech = Strong, but technologies x2: the technology tree is the longest branch to finish.",
                 null, 100, "Preset"));
 
             TechMultiplier = c.Bind(Tech, "CostMultiplier", 3f, Desc(
                 "How many times more devotion a Divine Inspiration point costs (original = 1). The first two points always keep " +
-                "the original price: the tutorial needs them.",
+                "the original price: the tutorial needs them. " + Refills,
                 new AcceptableValueRange<float>(1f, 10f), 10, "Divine Inspiration cost (x)"));
+            TechSource = c.Bind(Tech, "CostSource", PriceSource.Multiplier, Desc(
+                "Advanced. Where the prices come from: the multiplier above or the table below. Both hold the same prices until " +
+                "you edit the table, so switching changes nothing by itself. Presets do not change this choice.",
+                null, 9, "Prices from", advanced: true));
             TechTable = c.Bind(Tech, "CostTable", "", Desc(
-                "Advanced. Your own price of each Divine Inspiration point in devotion, comma-separated integers; empty = the " +
-                "original prices x the multiplier above. The first two values always stay original (1, 13). May be longer than " +
-                "the game's 41 values: past the end the last one applies. A preset clears it.",
-                null, 9, "Own price table", advanced: true));
-            // Not written by presets: a switch of its own, off by default.
-            SlowWhenAllUnlocked = c.Bind(Tech, "SlowWhenAllUnlocked", false, Desc(
-                "When nothing is left to unlock in the technology trees (the base tree and, once it opens, the Woolhaven " +
-                "tree), the game itself triples the price of a Divine Inspiration point, and after the final boss the spare " +
-                "points turn into God Tears at the shrine. Off (default): the mod's price goes back to the original then, so " +
-                "only the game's own x3 applies. On: the mod's multiplier stays on top of it. As soon as something new can " +
-                "be unlocked, the mod's price is back (this can also happen mid-game, when every visible node is bought and " +
-                "the next ones are still hidden by the story). Presets do not change this setting.",
-                null, 8, "Keep slowing when all is unlocked"));
+                "Advanced. The devotion price of each Divine Inspiration point, in order: the 1st number is the 1st point. In use when " +
+                "\"Prices from\" is Table. Whole numbers, at least 3, separated by commas (write 1250, not 1,250); the first two always stay original (1, 13). " +
+                "Once every technology is unlocked, \"Point price when all is unlocked\" applies instead. " + TableRules,
+                null, 8, "Price table", advanced: true, table: true));
+            // Not written by presets.
+            UnlockedPriceText = c.Bind(Tech, "PriceWhenAllUnlocked", UnlockedPrice.Original, Desc(
+                "What a Divine Inspiration point costs, in devotion, once every technology is unlocked (the base tree and, once it " +
+                "opens, the Woolhaven tree). After the final boss these points turn into God Tears at the shrine. " + UnlockedPrice.Original +
+                " = as in the original game. The multiplier, the table and the presets do not change this price. A whole number from 1 " +
+                "to 1000000. Typed in the F1 window, it counts once you close the window.",
+                null, 7, "Point price when all is unlocked", field: true));
 
             DocLevelUpStep = c.Bind(Doc, "FragmentEveryNthLevelUp", 9f, Desc(
                 "A commandment stone fragment for every Nth follower level-up (original = 3). Fractions work on average: " +
-                "4.5 = every 4th or 5th in turn. Three fragments still make a stone.",
+                "4.5 = every 4th or 5th in turn. Three fragments still make a stone. " + Refills,
                 new AcceptableValueRange<float>(3f, 30f), 10, "Fragment every Nth level-up"));
+            DocSource = c.Bind(Doc, "FragmentStepSource", StepSource.EveryNth, Desc(
+                "Advanced. Where the level-up step comes from: the same step for every stone (the value above) or the table below. " +
+                "Both hold the same step until you edit the table, so switching changes nothing by itself. Presets do not change this choice.",
+                null, 9, "Level-up step from", advanced: true));
             DocRule = c.Bind(Doc, "FragmentRule", "", Desc(
-                "Advanced. The level-up step by the number of the stone being assembled, e.g. \"1-8:6; 9-:9\" = stones 1-8 every " +
-                "6th level-up, from the 9th every 9th. Steps may be fractional. Empty = the value above for every stone. " +
-                "A preset clears it.",
-                null, 9, "Step by stone number", advanced: true));
+                "Advanced. The level-up step for each commandment stone, in order: the 1st number is used while the 1st stone is " +
+                "being put together. In use when \"Level-up step from\" is Table. 6, 6, 9 = a fragment every 6th level-up for the " +
+                "first two stones, then every 9th. Numbers from 1 to 1000, separated by commas, with a dot for decimals (4.5 works on average). " + TableRules,
+                null, 8, "Step table", advanced: true, table: true));
             BossChestEveryNth = c.Bind(Doc, "BossChestFragmentEveryNth", 3f, Desc(
                 "A fragment from every Nth boss or mini-boss chest that would give one (original = 1, every chest). Fractions " +
                 "work on average. Gold and the rest of the chest are not changed. The chest counter is kept per save slot in " +
                 "nikolthor.cotl.slowprogression.state.txt next to this file; the save is not changed.",
-                new AcceptableValueRange<float>(1f, 10f), 8, "Fragment from every Nth boss chest"));
+                new AcceptableValueRange<float>(1f, 10f), 7, "Fragment from every Nth boss chest"));
             NightFoxFragments = c.Bind(Doc, "NightFoxFragments", 1, Desc(
                 "Fragments for the last (third) Night Fox encounter (original = 3, a whole stone).",
-                new AcceptableValueRange<int>(0, 3), 7, "Night Fox reward (fragments)"));
+                new AcceptableValueRange<int>(0, 3), 6, "Night Fox reward (fragments)"));
 
             SerMultiplier = c.Bind(Ser, "TargetMultiplier", 3f, Desc(
                 "How many times more sermon XP each level of the sermon tree (weapons, curses, combat upgrades) needs " +
-                "(original = 1). Thresholds are rounded to 0.1, as the game compares them.",
+                "(original = 1). Costs are rounded to 0.1, as the game compares them. " + Refills,
                 new AcceptableValueRange<float>(1f, 10f), 10, "Sermon level cost (x)"));
             SlowSacrifice = c.Bind(Ser, "SlowSacrifice", true, Desc(
-                "The sacrifice ritual gives the same sermon XP as in the original: a share of the original threshold, not of " +
-                "the slowed one. Off = the original behaviour, where sacrificing a follower of level 4+ gives a whole level at " +
-                "any multiplier.",
-                null, 9, "Slow the sacrifice ritual too"));
+                "The sacrifice ritual fills a percentage of the current sermon level: 100% for a follower of level 4+. On = that " +
+                "percentage is divided by how many times more the level costs (33% at x3). Off = the original percentage at any cost.",
+                null, 7, "Slow the sacrifice ritual too"));
+            SerSource = c.Bind(Ser, "TargetSource", PriceSource.Multiplier, Desc(
+                "Advanced. Where the level costs come from: the multiplier above or the table below. Both hold the same costs until " +
+                "you edit the table, so switching changes nothing by itself. Presets do not change this choice.",
+                null, 9, "Level costs from", advanced: true));
             SerTable = c.Bind(Ser, "TargetTable", "", Desc(
-                "Advanced. Your own XP threshold of each sermon level, comma-separated, dot as the decimal separator (original: " +
-                "0.3, 0.4, 1.1, ... 10). Empty = the original x the multiplier above. At least 10 values; past the end the last " +
-                "one applies. A preset clears it.",
-                null, 8, "Own threshold table", advanced: true));
+                "Advanced. The XP cost of each level of the sermon tree, in order: the 1st number is the 1st level. In use when \"Level " +
+                "costs from\" is Table. Numbers from 0.1, separated by commas, with a dot for decimals; the bar in the game shows them " +
+                "ten times larger (2.5 is 25). A level cannot cost less than the one before it: a smaller number is raised to it. " + TableRules,
+                null, 8, "Level cost table", advanced: true, table: true));
         }
 
-        private static ConfigDescription Desc(string text, AcceptableValueBase range, int order, string name, bool advanced = false) =>
-            new ConfigDescription(text, range, new ConfigurationManagerAttributes { Order = order, DispName = name, IsAdvanced = advanced ? true : (bool?)null });
+        private const string Refills = "Changing it fills the table (an advanced setting) again, over your own numbers.";
 
-        public static List<int> ParseInts(string s) =>
-            Split(s).Select(x => int.Parse(x, NumberStyles.Integer, CultureInfo.InvariantCulture)).ToList();
+        /// <summary>What the three tables have in common: PriceTables, OwnTable.</summary>
+        private const string TableRules =
+            "The last number goes on for everything after it. Any length. A preset or a change of the value above fills the table " +
+            "again; so does emptying it. Typed in the F1 window, it counts once you close the window. If any part cannot be read, " +
+            "the table is not used and BepInEx/LogOutput.log says why.";
 
-        public static List<float> ParseFloats(string s) =>
-            Split(s).Select(x => float.Parse(x, NumberStyles.Float, CultureInfo.InvariantCulture)).ToList();
-
-        private static IEnumerable<string> Split(string s) =>
-            (s ?? "").Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-    }
-
-    /// <summary>Rule "N" or "1-8:6; 9-:4.5": the step depends on the 1-based number of the stone being assembled.</summary>
-    internal sealed class SpacingRule
-    {
-        private readonly List<(int From, int To, float Step)> _ranges = new List<(int, int, float)>();
-        public string Text { get; }
-
-        private SpacingRule(string text) => Text = text;
-
-        public static bool TryParse(string text, out SpacingRule rule, out string error)
-        {
-            rule = new SpacingRule((text ?? "").Trim());
-            error = null;
-            string t = rule.Text;
-            if (TryStep(t, out float single))
+        private static ConfigDescription Desc(string text, AcceptableValueBase range, int order, string name, bool advanced = false, bool table = false, bool field = false) =>
+            new ConfigDescription(text, range, new ConfigurationManagerAttributes
             {
-                rule._ranges.Add((1, int.MaxValue, single));
-                return true;
-            }
-
-            foreach (string part in t.Split(';').Select(p => p.Trim()).Where(p => p.Length > 0))
-            {
-                string[] kv = part.Split(':');
-                if (kv.Length != 2 || !TryStep(kv[1].Trim(), out float step))
-                {
-                    error = $"bad part \"{part}\" (expected \"from-to:step\", step >= 1)";
-                    return false;
-                }
-                string[] range = kv[0].Trim().Split('-');
-                if (!int.TryParse(range[0].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int from))
-                {
-                    error = $"bad range in \"{part}\"";
-                    return false;
-                }
-                int to = from;
-                if (range.Length == 2 && range[1].Trim().Length > 0 &&
-                    !int.TryParse(range[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out to))
-                {
-                    error = $"bad range in \"{part}\"";
-                    return false;
-                }
-                if (range.Length == 2 && range[1].Trim().Length == 0) to = int.MaxValue;
-                rule._ranges.Add((from, to, step));
-            }
-
-            if (rule._ranges.Count == 0) { error = "empty rule"; return false; }
-            return true;
-        }
-
-        private static bool TryStep(string s, out float step) =>
-            float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out step) && step >= 1f && step <= 1000f;
-
-        /// <summary>Step for the stone with this number; outside every range the nearest range's step is used.</summary>
-        public float StepFor(int stoneNumber)
-        {
-            foreach (var r in _ranges)
-            {
-                if (stoneNumber >= r.From && stoneNumber <= r.To) return r.Step;
-            }
-            var nearest = _ranges.OrderBy(r => Math.Min(Math.Abs((long)stoneNumber - r.From), Math.Abs((long)stoneNumber - r.To))).First();
-            return nearest.Step;
-        }
+                Order = order, DispName = name, IsAdvanced = advanced ? true : (bool?)null,
+                CustomDrawer = table ? TableField.DrawTable : field ? TableField.DrawNumber : (Action<ConfigEntryBase>)null,
+            });
     }
 
     /// <summary>
