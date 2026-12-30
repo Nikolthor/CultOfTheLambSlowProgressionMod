@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds a Release of the mod and packs it as a Thunderstore zip in dist/.
+  Builds a Release of the mod and packs it as a Thunderstore zip in dist/, plus a manual-install zip (Nexus Mods).
 .DESCRIPTION
   Checks: the Release DLL must not depend on the private test harness; the manifest version must match the csproj
   <Version>; thunderstore/icon.png must be there.
@@ -46,3 +46,14 @@ $zip = Join-Path $RepoRoot "dist\$Name-$version.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
 Write-Host "Package: $zip"
+
+# Manual install (Nexus Mods): unpacked into the game folder, it puts the plugin into BepInEx/plugins/<Name>/.
+$manualStage = Join-Path $RepoRoot "dist\stage\$Name-manual"
+if (Test-Path $manualStage) { Remove-Item -Recurse -Force $manualStage }
+$pluginDir = Join-Path $manualStage "BepInEx\plugins\$Name"
+New-Item -ItemType Directory -Force $pluginDir | Out-Null
+Copy-Item $dll $pluginDir
+$manualZip = Join-Path $RepoRoot "dist\$Name-$version-manual.zip"
+if (Test-Path $manualZip) { Remove-Item $manualZip }
+Compress-Archive -Path (Join-Path $manualStage 'BepInEx') -DestinationPath $manualZip
+Write-Host "Manual install archive (Nexus Mods): $manualZip"

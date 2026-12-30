@@ -35,7 +35,7 @@ Fractional steps work on average: "every 4.5th" means every 4th and every 5th in
 
 Change the settings in either place:
 
-- **In the game:** press **F1**. This needs [BepInEx Configuration Manager](https://github.com/BepInEx/BepInEx.ConfigurationManager); the mod also works without it.
+- **In the game:** press **F1**. This needs [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/); the mod also works without it.
 - **In the config:** edit `BepInEx/config/nikolthor.cotl.slowprogression.cfg`, or use your mod manager's config editor.
 
 Changes take effect right away, without restarting the game.
@@ -46,10 +46,11 @@ Every value can be set anywhere from the original up to ×10. Advanced settings,
 
 ## Installation
 
-- **With a mod manager** (r2modman, Thunderstore Mod Manager, Gale): install the mod; BepInEx is installed with it.
-- **By hand:** install [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/), then put `SlowProgression.dll` into `BepInEx/plugins`.
+- **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install the mod. BepInEx comes with it.
+- **By hand:** install [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/), then put `SlowProgression.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
+- **Optional:** [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/), to change the settings in game with F1.
 
-You can add the mod to an existing save or remove it at any time. Nothing is written to your save. The only state, a chest counter for each save slot, is kept in `BepInEx/config/nikolthor.cotl.slowprogression.state.txt`. After removing the mod, the game is the original again, and everything you have already unlocked stays unlocked.
+You can add the mod to an existing save or remove it at any time. Nothing is written to your save, and whatever you have unlocked stays unlocked.
 
 ## Achievements
 
@@ -57,7 +58,7 @@ Steam achievements keep working: the playtest unlocked new ones with the mod ins
 
 ## Compatibility
 
-Tested on game version 1.5.26 (build 27132732), with the Woolhaven DLC.
+Tested on game version 1.5.26 (build 27132732), with the Woolhaven DLC, on both BepInEx packs: BepInExPack 5.4.2101 from Thunderstore and Cult of the Lamb BepInEx 5 Pack 5.4.23.4 from Nexus Mods.
 
 The mod was checked against the 30 most downloaded Cult of the Lamb mods on Thunderstore (December 2026). With their default settings, none of them gets in its way.
 

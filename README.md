@@ -2,14 +2,19 @@
 
 A BepInEx mod that makes the cult's progression slower: technologies, doctrines, and weapon and combat upgrades all cost more, so you spend longer with fewer tools and every unlock is a choice. By default every branch is three times slower, so they still open up in the same order and proportions as in the original game. Presets go from ×1.5 to ×4, and every value can be changed in game (F1).
 
-- **What it does, presets, settings, compatibility:** [mods/SlowProgression/thunderstore/README.md](mods/SlowProgression/thunderstore/README.md) (this is also the mod's page on Thunderstore).
-- **Changes by version:** [mods/SlowProgression/thunderstore/CHANGELOG.md](mods/SlowProgression/thunderstore/CHANGELOG.md).
+## Installation
 
-Players: install it from [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/) with a mod manager (r2modman, Thunderstore Mod Manager, Gale). You don't need anything from this repository.
+- **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install [Slow Progression from Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/). BepInEx comes with it.
+- **By hand:**
+  1. Install BepInEx: [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/) (Thunderstore) or [Cult of the Lamb BepInEx 5 Pack](https://www.nexusmods.com/cultofthelamb/mods/31) (Nexus Mods).
+  2. Download the mod from [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/) ("Manual Download") and put `SlowProgression.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
+- **Optional:** [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/), to change the settings in game with F1.
 
-## Building
+What the mod does, presets, settings and compatibility: [the mod's page](mods/SlowProgression/thunderstore/README.md). Changes by version: [CHANGELOG](mods/SlowProgression/thunderstore/CHANGELOG.md).
 
-You need the [.NET SDK](https://dotnet.microsoft.com/download) 8 or newer and Cult of the Lamb installed. The game's assemblies are referenced from your own installation; none of them are included here.
+## Building from source
+
+For developers; players don't need this. You need the [.NET SDK](https://dotnet.microsoft.com/download) 8 or newer and Cult of the Lamb installed. The game's assemblies are referenced from your own installation; none of them are included here.
 
 1. Copy `GamePath.user.props.example` to `GamePath.user.props` and set `GameDir` to your game folder.
 2. Build: `dotnet build SlowProgression.sln -c Release`. The plugin is `mods/SlowProgression/bin/Release/SlowProgression.dll`; put it into `BepInEx/plugins`.
