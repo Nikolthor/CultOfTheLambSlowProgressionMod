@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- New icon. Nothing else has changed since 0.6.0.
+
 ## 0.6.0
 
 - **Price tables you can start from.** Technologies, sermon levels and fragments from level-ups each have a switch: take the numbers from the multiplier or from a table (advanced settings). Presets and the multiplier fill the table with the same prices, so you edit ready numbers instead of writing them from scratch.

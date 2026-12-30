@@ -1,6 +1,6 @@
 {
   "name": "SlowProgression",
-  "version_number": "0.6.0",
+  "version_number": "0.6.1",
   "website_url": "https://github.com/Nikolthor/CultOfTheLambSlowProgressionMod",
   "description": "Makes technologies, doctrines and weapon upgrades cost more, so progression takes longer and every unlock is a choice. Presets from x1.5 to x4, settings change live (F1). Saves and Steam achievements stay intact.",
   "dependencies": [
