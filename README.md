@@ -7,7 +7,7 @@ A BepInEx mod that makes the cult's progression slower: technologies, doctrines,
 - **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install [Slow Progression from Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/). BepInEx comes with it.
 - **By hand:**
   1. Install BepInEx: [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/) (Thunderstore) or [Cult of the Lamb BepInEx 5 Pack](https://www.nexusmods.com/cultofthelamb/mods/31) (Nexus Mods).
-  2. Download the mod from [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/) ("Manual Download") and put `SlowProgression.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
+  2. Download the mod from [Nexus Mods](https://www.nexusmods.com/cultofthelamb/mods/143) or [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/) ("Manual Download") and put `SlowProgression.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
 - **Optional:** [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/), to change the settings in game with F1.
 
 What the mod does, presets, settings and compatibility: [the mod's page](mods/SlowProgression/thunderstore/README.md). Changes by version: [CHANGELOG](mods/SlowProgression/thunderstore/CHANGELOG.md).
