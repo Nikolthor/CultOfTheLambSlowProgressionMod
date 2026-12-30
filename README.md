@@ -5,7 +5,7 @@ A BepInEx mod that makes the cult's progression slower: technologies, doctrines,
 - **What it does, presets, settings, compatibility:** [mods/SlowProgression/thunderstore/README.md](mods/SlowProgression/thunderstore/README.md) (this is also the mod's page on Thunderstore).
 - **Changes by version:** [mods/SlowProgression/thunderstore/CHANGELOG.md](mods/SlowProgression/thunderstore/CHANGELOG.md).
 
-Players: install it from Thunderstore with a mod manager (r2modman, Thunderstore Mod Manager, Gale). You don't need anything from this repository.
+Players: install it from [Thunderstore](https://thunderstore.io/c/cult-of-the-lamb/p/Nikolthor/SlowProgression/) with a mod manager (r2modman, Thunderstore Mod Manager, Gale). You don't need anything from this repository.
 
 ## Building
 
