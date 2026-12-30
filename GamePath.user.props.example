@@ -1,0 +1,9 @@
+<Project>
+  <!--
+    Copy this file to GamePath.user.props (it is in .gitignore) and set your game path.
+    Read by MSBuild (Directory.Build.props) and by the tools/*.ps1 scripts.
+  -->
+  <PropertyGroup>
+    <GameDir>C:\Program Files (x86)\Steam\steamapps\common\Cult of the Lamb</GameDir>
+  </PropertyGroup>
+</Project>

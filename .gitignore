@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+dist/
+*.user
+*.suo
+
+# Local machine settings
+GamePath.user.props
+.vs/
+.idea/
+.vscode/
+
+# Never commit DLLs: game and BepInEx assemblies are not ours to share, ours come from the build
+*.dll

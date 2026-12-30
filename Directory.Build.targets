@@ -1,0 +1,10 @@
+<Project>
+
+  <Target Name="CotlCheckGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameDir)' == ''"
+           Text="GameDir is not set. Copy GamePath.user.props.example to GamePath.user.props and set the game path." />
+    <Error Condition="!Exists('$(GameManagedDir)\Assembly-CSharp.dll')"
+           Text="Assembly-CSharp.dll not found in '$(GameManagedDir)'. Check GameDir in GamePath.user.props." />
+  </Target>
+
+</Project>

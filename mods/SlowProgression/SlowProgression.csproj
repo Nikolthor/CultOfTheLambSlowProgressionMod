@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SlowProgression</AssemblyName>
+    <RootNamespace>CotlMods.SlowProgression</RootNamespace>
+    <Product>SlowProgression</Product>
+    <Version>0.5.1</Version>
+    <Description>Slows the three progression branches (Divine Inspiration, doctrine stones, sermon combat upgrades) through configurable cost tables.</Description>
+    <!-- GUID never changes after the first release (configs and dependencies key off it) -->
+    <BepInExPluginGuid>nikolthor.cotl.slowprogression</BepInExPluginGuid>
+  </PropertyGroup>
+</Project>

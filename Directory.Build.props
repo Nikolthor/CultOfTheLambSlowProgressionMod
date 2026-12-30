@@ -1,0 +1,40 @@
+<Project>
+  <!-- Shared build settings. -->
+
+  <!-- Local machine settings: GameDir. Not in git, see GamePath.user.props.example -->
+  <Import Project="$(MSBuildThisFileDirectory)GamePath.user.props" Condition="Exists('$(MSBuildThisFileDirectory)GamePath.user.props')" />
+
+  <PropertyGroup>
+    <ModAuthor>nikolthor</ModAuthor>
+    <GameManagedDir>$(GameDir)\Cult Of The Lamb_Data\Managed</GameManagedDir>
+
+    <!-- The game: Unity 2022.3 Mono. netstandard2.1 is supported. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Required by BepInEx.AssemblyPublicizer -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <!-- Facade version conflicts (System.Net.Http, ValueTuple) between the game and netstandard: compile only, harmless -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3277</MSBuildWarningsAsMessages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.4.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.PluginInfoProps" Version="2.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Game assemblies from your installation: compile-only (Private=false), never copied to the output. -->
+  <ItemGroup>
+    <Reference Include="$(GameManagedDir)\Assembly-CSharp.dll" Publicize="true" Private="false" />
+    <Reference Include="$(GameManagedDir)\*.dll"
+               Exclude="$(GameManagedDir)\Assembly-CSharp.dll;$(GameManagedDir)\mscorlib.dll;$(GameManagedDir)\netstandard.dll;$(GameManagedDir)\System.dll;$(GameManagedDir)\System.*.dll;$(GameManagedDir)\Mono.*.dll;$(GameManagedDir)\Microsoft.*.dll"
+               Private="false" />
+  </ItemGroup>
+</Project>
