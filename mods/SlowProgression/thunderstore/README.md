@@ -83,13 +83,23 @@ The author played one full game with the mod on the **Strong** preset: Extra Har
 
 **The early game is lean.** Some rituals and buildings arrive much later than usual, and you have to plan for that. Things pick up after the third tier of the technology tree, but there is still not enough to buy everything at once. If technologies feel too slow, **Strong, faster tech** makes only them cheaper.
 
+## Rare bugs in the game itself
+
+With slower progression you spend longer in situations that usually pass quickly, so you may notice bugs in the game itself that are easy to miss at the normal pace.
+
+The playtest ran into one: [while Midas is hiding at your base, other followers almost stop becoming elderly](https://steamcommunity.com/app/1313140/discussions/1/239418299899995582/). The cause is in the game's own code, but the Wolf Trap that catches him costs a Divine Inspiration point, and with this mod those take longer to earn. If Midas runs off, unlock the trap early.
+
+**Seen something strange?** Report it [on GitHub](https://github.com/Nikolthor/CultOfTheLambSlowProgressionMod/issues) or in the comments [on Nexus Mods](https://www.nexusmods.com/cultofthelamb/mods/143?tab=posts). I'll gladly look into it, even if the bug turns out to be in the game itself or in another mod. A list of your mods and the file `BepInEx/LogOutput.log` help a lot.
+
+To narrow it down, back up your saves (`%USERPROFILE%\AppData\LocalLow\Massive Monster\Cult Of The Lamb\saves`), then turn your mods off one at a time, this one included. The **Original** preset is not enough for that: it removes the slowdowns, but the mod's code still runs. If the problem stays with every mod off, a mod may still be behind it, because progress made at an unusual pace is already in your save. So report it either way, and say what you have tried.
+
 ## Installation
 
 - **Mod manager** (r2modman, Thunderstore Mod Manager, Gale): install the mod. BepInEx comes with it.
 - **By hand:** install [BepInExPack for Cult of the Lamb](https://thunderstore.io/c/cult-of-the-lamb/p/BepInEx/BepInExPack_CultOfTheLamb/), then put `SlowProgression.dll` into the `...\Cult of the Lamb\BepInEx\plugins` folder.
 - **Optional:** [BepInEx Configuration Manager](https://thunderstore.io/c/cult-of-the-lamb/p/p1xel8ted/BepInEx_Configuration_Manager/), to change the settings in game with F1.
 
-You can add the mod to an existing save or remove it at any time. Nothing is written to your save, and whatever you have unlocked stays unlocked.
+You can add the mod to an existing save or remove it at any time. The mod adds no data of its own to your save, but the progress you made with it stays, including everything you have unlocked.
 
 ## Achievements
 
